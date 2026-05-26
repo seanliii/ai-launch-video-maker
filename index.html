@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Launch Video Maker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0f; --surface: #13131a; --border: #2a2a3a;
+  --accent: #7c3aed; --accent2: #06b6d4; --text: #f1f5f9; --muted: #64748b;
+}
+body { background: var(--bg); color: var(--text); font-family: -apple-system,'Inter',sans-serif; min-height:100vh; }
+header { padding:16px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; background:rgba(124,58,237,0.05); }
+header h1 { font-size:17px; font-weight:700; }
+header span { font-size:12px; color:var(--muted); margin-left:6px; }
+.layout { max-width:1200px; margin:0 auto; padding:24px; display:grid; grid-template-columns:370px 1fr; gap:24px; }
+@media(max-width:768px){.layout{grid-template-columns:1fr;}}
+.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+.card h2 { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:16px; }
+.field { margin-bottom:13px; }
+.field label { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; font-weight:500; }
+.field input,.field textarea,.field select {
+  width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px;
+  padding:9px 11px; color:var(--text); font-size:13px; outline:none; transition:border .2s; font-family:inherit;
+}
+.field textarea { resize:vertical; min-height:64px; }
+.field input:focus,.field textarea:focus { border-color:var(--accent); }
+.schemes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.scheme-btn { border:2px solid var(--border); border-radius:8px; padding:6px; cursor:pointer; text-align:center; font-size:11px; color:var(--muted); transition:all .15s; background:transparent; }
+.scheme-btn:hover,.scheme-btn.on { border-color:var(--accent); background:rgba(124,58,237,.1); color:var(--text); }
+.dot { width:20px; height:20px; border-radius:50%; margin:0 auto 3px; }
+.tpls { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+.tpl { padding:4px 9px; border-radius:20px; font-size:11px; cursor:pointer; border:1px solid var(--border); color:var(--muted); transition:all .15s; background:transparent; }
+.tpl:hover,.tpl.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn { width:100%; padding:11px; border-radius:9px; border:none; font-size:14px; font-weight:600; cursor:pointer; transition:all .2s; margin-top:6px; }
+.btn-primary { background:linear-gradient(135deg,var(--accent),#9333ea); color:#fff; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(124,58,237,.4); }
+.btn-ghost { background:var(--border); color:var(--text); }
+.btn-ghost:hover { background:#3a3a4a; }
+.preview-wrap { border-radius:12px; overflow:hidden; aspect-ratio:16/9; background:#000; }
+#canvas { width:100%; height:100%; display:block; }
+.controls { display:flex; gap:7px; align-items:center; margin-top:10px; }
+.cbtn { padding:7px 14px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; font-size:12px; transition:all .15s; }
+.cbtn:hover { border-color:var(--accent); color:var(--accent); }
+.cbtn.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.prog { flex:1; height:4px; background:var(--border); border-radius:2px; cursor:pointer; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:2px; width:0%; }
+.scenes { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-top:4px; }
+.sc { border:2px solid var(--border); border-radius:8px; padding:7px; text-align:center; cursor:pointer; font-size:11px; transition:all .15s; }
+.sc:hover,.sc.on { border-color:var(--accent2); background:rgba(6,182,212,.08); }
+.sc-icon { font-size:18px; margin-bottom:3px; }
+.sc-lbl { color:var(--muted); }
+.status { display:flex; align-items:center; gap:7px; font-size:11px; color:var(--muted); padding:7px 11px; background:var(--surface); border:1px solid var(--border); border-radius:7px; margin-top:4px; }
+.pulse { width:5px; height:5px; border-radius:50%; background:#22c55e; animation:blink 2s infinite; }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.exs { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.ex { padding:7px; background:var(--bg); border:1px solid var(--border); border-radius:7px; cursor:pointer; font-size:11px; color:var(--muted); transition:all .15s; text-align:left; }
+.ex:hover { border-color:var(--accent2); color:var(--text); }
+.ex strong { display:block; font-size:12px; color:var(--text); margin-bottom:2px; }
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:20px">🎬</span>
+  <h1>AI Launch Video Maker</h1>
+  <span>一句话生成产品发布视频 · Inspired by Hera Launch</span>
+</header>
+
+<div class="layout">
+  <!-- Left -->
+  <div>
+    <div class="card">
+      <h2>📦 产品信息</h2>
+      <div class="field"><label>产品名称</label><input id="pname" value="DataFlow AI"></div>
+      <div class="field"><label>一句话介绍</label><input id="tagline" value="数据分析，快10倍"></div>
+      <div class="field">
+        <label>核心功能 × 3（换行）</label>
+        <textarea id="features">自动生成报告
+实时数据同步
+AI智能洞察</textarea>
+      </div>
+      <div class="field"><label>CTA 文字</label><input id="cta" value="立即免费体验 →"></div>
+      <div class="field"><label>Emoji</label><input id="emoji" value="📊"></div>
+      <div class="field">
+        <label>配色</label>
+        <div class="schemes" id="schemes">
+          <button class="scheme-btn on" data-s="purple" onclick="setScheme(this)">
+            <div class="dot" style="background:linear-gradient(135deg,#7c3aed,#06b6d4)"></div>紫蓝
+          </button>
+          <button class="scheme-btn" data-s="sunset" onclick="setScheme(this)">
+            <div class="dot" style="background:linear-gradient(135deg,#f59e0b,#ef4444)"></div>日落
+          </button>
+          <button class="scheme-btn" data-s="green" onclick="setScheme(this)">
+            <div class="dot" style="background:linear-gradient(135deg,#10b981,#06b6d4)"></div>青绿
+          </button>
+          <button class="scheme-btn" data-s="dark" onclick="setScheme(this)">
+            <div class="dot" style="background:linear-gradient(135deg,#334155,#94a3b8)"></div>暗灰
+          </button>
+          <button class="scheme-btn" data-s="rose" onclick="setScheme(this)">
+            <div class="dot" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)"></div>玫紫
+          </button>
+          <button class="scheme-btn" data-s="gold" onclick="setScheme(this)">
+            <div class="dot" style="background:linear-gradient(135deg,#f59e0b,#10b981)"></div>金绿
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label>模板快选</label>
+        <div class="tpls">
+          <button class="tpl" onclick="applyTpl('saas')">SaaS工具</button>
+          <button class="tpl" onclick="applyTpl('app')">移动App</button>
+          <button class="tpl" onclick="applyTpl('api')">API服务</button>
+          <button class="tpl" onclick="applyTpl('ai')">AI产品</button>
+          <button class="tpl" onclick="applyTpl('open')">开源项目</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="generate()">🎬 生成视频预览</button>
+      <button class="btn btn-ghost" onclick="copyShareLink()">🔗 复制分享链接</button>
+    </div>
+
+    <div class="card">
+      <h2>💡 示例</h2>
+      <div class="exs">
+        <button class="ex" onclick="loadEx('notion')"><strong>📝 Notion AI</strong>AI笔记助手</button>
+        <button class="ex" onclick="loadEx('stripe')"><strong>💳 支付SDK</strong>三行代码接入</button>
+        <button class="ex" onclick="loadEx('figma')"><strong>🎨 设计工具</strong>协作设计</button>
+        <button class="ex" onclick="loadEx('monitor')"><strong>📡 监控系统</strong>实时告警</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right -->
+  <div>
+    <div class="card">
+      <h2>🎥 实时预览</h2>
+      <div class="preview-wrap"><canvas id="canvas" width="1280" height="720"></canvas></div>
+      <div class="controls">
+        <button class="cbtn" id="playBtn" onclick="togglePlay()">▶ 播放</button>
+        <button class="cbtn" onclick="resetAnim()">↺ 重置</button>
+        <div class="prog" id="prog" onclick="seek(event)"><div class="prog-fill" id="fill"></div></div>
+        <span id="timer" style="font-size:11px;color:var(--muted);white-space:nowrap">0s / 12s</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🎞️ 场景</h2>
+      <div class="scenes">
+        <div class="sc on" onclick="jump(0)"><div class="sc-icon">🌟</div><div class="sc-lbl">开场</div></div>
+        <div class="sc" onclick="jump(1)"><div class="sc-icon">✨</div><div class="sc-lbl">功能1</div></div>
+        <div class="sc" onclick="jump(2)"><div class="sc-icon">🚀</div><div class="sc-lbl">功能2+3</div></div>
+        <div class="sc" onclick="jump(3)"><div class="sc-icon">🎯</div><div class="sc-lbl">CTA</div></div>
+      </div>
+    </div>
+    <div class="status"><div class="pulse"></div><span id="statusTxt">就绪 · 填写信息后点击「生成视频预览」</span></div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('canvas');
+const ctx = cv.getContext('2d');
+const W = 1280, H = 720;
+const TOTAL = 360, FPS = 30;
+
+let frame = 0, playing = false, raf = null;
+
+const PALETTES = {
+  purple:{ a:'#7c3aed', b:'#06b6d4', bg1:'#0f0a1e', bg2:'#0a1628' },
+  sunset:{ a:'#f59e0b', b:'#ef4444', bg1:'#1c0a00', bg2:'#1c0008' },
+  green: { a:'#10b981', b:'#06b6d4', bg1:'#022c1e', bg2:'#0a1e28' },
+  dark:  { a:'#94a3b8', b:'#64748b', bg1:'#0f172a', bg2:'#1e293b' },
+  rose:  { a:'#ec4899', b:'#8b5cf6', bg1:'#1e0712', bg2:'#130822' },
+  gold:  { a:'#f59e0b', b:'#10b981', bg1:'#1c1200', bg2:'#001c0a' }
+};
+
+let cfg = {
+  name: 'DataFlow AI', tagline: '数据分析，快10倍',
+  feats: ['自动生成报告','实时数据同步','AI智能洞察'],
+  cta: '立即免费体验 →', emoji: '📊', scheme: 'purple'
+};
+
+function readInputs(){
+  cfg.name = document.getElementById('pname').value||'产品名';
+  cfg.tagline = document.getElementById('tagline').value||'Tagline';
+  cfg.feats = document.getElementById('features').value.split('\n').filter(Boolean).slice(0,3);
+  while(cfg.feats.length<3) cfg.feats.push('功能'+(cfg.feats.length+1));
+  cfg.cta = document.getElementById('cta').value||'立即体验';
+  cfg.emoji = document.getElementById('emoji').value||'🚀';
+}
+
+function ease(t){ return 1-Math.pow(1-t,3); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+function anim(start,dur,f){ return ease(clamp((f-start)/dur,0,1)); }
+function hex2(v){ return Math.round(v).toString(16).padStart(2,'0'); }
+
+function drawBg(){
+  const p = PALETTES[cfg.scheme];
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,p.bg1); g.addColorStop(1,p.bg2);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.025)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // Orbs
+  const t=frame/TOTAL;
+  [[0.2,0.3,p.a],[0.8,0.7,p.b]].forEach(([ox,oy,c],i)=>{
+    const x=W*ox+Math.sin(t*Math.PI*2+i)*70;
+    const y=H*oy+Math.cos(t*Math.PI*2*0.7+i)*50;
+    const r=280;
+    const og=ctx.createRadialGradient(x,y,0,x,y,r);
+    og.addColorStop(0,c+'30'); og.addColorStop(1,'transparent');
+    ctx.fillStyle=og; ctx.fillRect(0,0,W,H);
+  });
+  // Particles
+  const t2=frame/TOTAL;
+  for(let i=0;i<16;i++){
+    const px=(Math.sin(i*1.3+t2*2)*0.5+0.5)*W;
+    const py=((Math.cos(i*0.9+t2*1.5)*0.5+0.5)*H+t2*20*i)%H;
+    const a=(Math.sin(i*2.1+t2*3)*0.5+0.5)*0.35;
+    ctx.beginPath(); ctx.arc(px,py,1.5+Math.sin(i+t2*2)*0.8,0,Math.PI*2);
+    ctx.fillStyle=p.a+hex2(a*255); ctx.fill();
+  }
+}
+
+function scene0(){
+  const p=PALETTES[cfg.scheme];
+  const cx=W/2, cy=H/2;
+  // Emoji
+  const pe=anim(0,35,frame);
+  ctx.globalAlpha=pe;
+  ctx.font=`${lerp(30,76,pe)}px serif`;
+  ctx.textAlign='center';
+  ctx.fillText(cfg.emoji,cx,cy-90+lerp(20,0,pe));
+  // Name
+  const pn=anim(15,35,frame);
+  ctx.globalAlpha=pn;
+  ctx.fillStyle='#fff';
+  ctx.font='bold 68px -apple-system,sans-serif';
+  ctx.fillText(cfg.name,cx,cy+10+lerp(15,0,pn));
+  // Tagline
+  const pt=anim(35,35,frame);
+  const tg=ctx.createLinearGradient(cx-300,0,cx+300,0);
+  tg.addColorStop(0,p.a); tg.addColorStop(1,p.b);
+  ctx.fillStyle=tg; ctx.globalAlpha=pt;
+  ctx.font='30px -apple-system,sans-serif';
+  ctx.fillText(cfg.tagline,cx,cy+72+lerp(10,0,pt));
+  ctx.globalAlpha=1;
+}
+
+function scene1(){
+  const p=PALETTES[cfg.scheme];
+  const cx=W/2, cy=H/2;
+  const pp=anim(90,30,frame);
+  const pt=anim(110,30,frame);
+  const cardW=600,cardH=180,cardX=cx-300,cardY=cy-90+lerp(30,0,pp);
+  ctx.globalAlpha=pp*0.12; ctx.fillStyle=p.a;
+  ctx.beginPath(); ctx.roundRect(cardX,cardY,cardW,cardH,18); ctx.fill();
+  ctx.globalAlpha=pp*0.35; ctx.strokeStyle=p.a; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.roundRect(cardX,cardY,cardW,cardH,18); ctx.stroke();
+  ctx.globalAlpha=pp;
+  ctx.font='bold 72px -apple-system,sans-serif';
+  ctx.fillStyle=p.a+'40'; ctx.textAlign='left';
+  ctx.fillText('01',cardX+20,cardY+100);
+  ctx.fillStyle='#fff';
+  ctx.font='bold 38px -apple-system,sans-serif';
+  ctx.fillText(cfg.feats[0],cardX+110,cardY+97);
+  // underline
+  ctx.globalAlpha=pt;
+  const ug=ctx.createLinearGradient(cardX+110,0,cardX+500,0);
+  ug.addColorStop(0,p.a); ug.addColorStop(1,p.b);
+  ctx.strokeStyle=ug; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(cardX+110,cardY+112);
+  ctx.lineTo(cardX+110+(cfg.feats[0].length*20)*pt,cardY+112); ctx.stroke();
+  ctx.globalAlpha=1; ctx.textAlign='center';
+}
+
+function scene2(){
+  const p=PALETTES[cfg.scheme];
+  const cx=W/2;
+  [[cfg.feats[1],'02',H*0.33,180,p.a],[cfg.feats[2],'03',H*0.67,215,p.b]].forEach(([feat,num,cy2,delay,color])=>{
+    const pp=anim(delay,30,frame);
+    const cardW=520,cardH=120,cardX=cx-260,cardY=cy2-60+lerp(25,0,pp);
+    ctx.globalAlpha=pp*0.1; ctx.fillStyle=color;
+    ctx.beginPath(); ctx.roundRect(cardX,cardY,cardW,cardH,14); ctx.fill();
+    ctx.globalAlpha=pp*0.3; ctx.strokeStyle=color; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(cardX,cardY,cardW,cardH,14); ctx.stroke();
+    ctx.globalAlpha=pp;
+    ctx.font='bold 56px -apple-system,sans-serif';
+    ctx.fillStyle=color+'45'; ctx.textAlign='left';
+    ctx.fillText(num,cardX+16,cardY+80);
+    ctx.fillStyle='#fff'; ctx.font='bold 30px -apple-system,sans-serif';
+    ctx.fillText(feat,cardX+100,cardY+76);
+    ctx.globalAlpha=1; ctx.textAlign='center';
+  });
+}
+
+function scene3(){
+  const p=PALETTES[cfg.scheme];
+  const cx=W/2,cy=H/2;
+  const pp=anim(275,35,frame);
+  const pb=anim(305,35,frame);
+  const ps=anim(325,25,frame);
+  // Rings
+  [80,140,200].forEach((r,i)=>{
+    ctx.globalAlpha=(1-i*0.3)*pp*0.12;
+    ctx.strokeStyle=p.a; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy-30,r*pp,0,Math.PI*2); ctx.stroke();
+  });
+  // Name
+  ctx.globalAlpha=pp;
+  ctx.font='bold 54px -apple-system,sans-serif';
+  ctx.fillStyle='#fff'; ctx.textAlign='center';
+  ctx.fillText(cfg.name,cx,cy-50+lerp(20,0,pp));
+  // CTA button
+  ctx.globalAlpha=pb;
+  const m=ctx.measureText(cfg.cta);
+  const bw=Math.min(m.width+80,560), bh=64, bx=cx-bw/2, by=cy+10+lerp(20,0,pb);
+  const bg=ctx.createLinearGradient(bx,0,bx+bw,0);
+  bg.addColorStop(0,p.a); bg.addColorStop(1,p.b);
+  ctx.fillStyle=bg;
+  ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,32); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 22px -apple-system,sans-serif';
+  ctx.fillText(cfg.cta,cx,by+40);
+  // Subtitle
+  ctx.globalAlpha=ps;
+  ctx.font='16px -apple-system,sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.fillText('Made with AI Launch Video Maker 🎬',cx,cy+110+lerp(10,0,ps));
+  ctx.globalAlpha=1;
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  drawBg();
+  if(frame<90) scene0();
+  else if(frame<180) scene1();
+  else if(frame<270) scene2();
+  else scene3();
+  // Update UI
+  const pct=frame/TOTAL*100;
+  document.getElementById('fill').style.width=pct+'%';
+  document.getElementById('timer').textContent=`${(frame/FPS).toFixed(1)}s / ${(TOTAL/FPS).toFixed(0)}s`;
+  // Scene indicator
+  const si=frame<90?0:frame<180?1:frame<270?2:3;
+  document.querySelectorAll('.sc').forEach((el,i)=>el.classList.toggle('on',i===si));
+}
+
+function loop(ts){
+  if(!playing){return;}
+  if(!lastTs) lastTs=ts;
+  const dt=ts-lastTs;
+  if(dt>=1000/FPS){
+    lastTs=ts;
+    frame++;
+    if(frame>TOTAL){frame=0;}
+    render();
+  }
+  raf=requestAnimationFrame(loop);
+}
+let lastTs=0;
+
+function togglePlay(){
+  playing=!playing;
+  document.getElementById('playBtn').textContent=playing?'⏸ 暂停':'▶ 播放';
+  document.getElementById('playBtn').classList.toggle('on',playing);
+  if(playing){lastTs=0; raf=requestAnimationFrame(loop);}
+  else{cancelAnimationFrame(raf);}
+}
+
+function resetAnim(){
+  playing=false; frame=0; lastTs=0;
+  cancelAnimationFrame(raf);
+  document.getElementById('playBtn').textContent='▶ 播放';
+  document.getElementById('playBtn').classList.remove('on');
+  render();
+}
+
+function seek(e){
+  const rect=document.getElementById('prog').getBoundingClientRect();
+  const pct=(e.clientX-rect.left)/rect.width;
+  frame=Math.round(clamp(pct,0,1)*TOTAL);
+  render();
+}
+
+function jump(s){
+  const starts=[0,90,180,270];
+  frame=starts[s]; render();
+}
+
+function generate(){
+  readInputs();
+  resetAnim();
+  document.getElementById('statusTxt').textContent=`已生成: ${cfg.name} · ${TOTAL/FPS}秒动画 · 4场景`;
+}
+
+function setScheme(el){
+  cfg.scheme=el.dataset.s;
+  document.querySelectorAll('.scheme-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  render();
+}
+
+const TPLS={
+  saas:{name:'Clarity CRM',tagline:'销售流程，提效3倍',feats:['AI客户评分','自动跟进提醒','可视化漏斗'],cta:'免费试用14天 →',emoji:'🏢',scheme:'purple'},
+  app:{name:'FocusFlow',tagline:'专注25分钟，效率翻倍',feats:['番茄钟专注模式','任务智能排序','每日复盘报告'],cta:'App Store 免费下载 →',emoji:'⏱️',scheme:'green'},
+  api:{name:'SendGrid Pro',tagline:'邮件送达率 99.9%',feats:['每月100万封免费','实时投递追踪','智能A/B测试'],cta:'免费注册，立即接入 →',emoji:'📧',scheme:'sunset'},
+  ai:{name:'Copilot X',tagline:'代码一气呵成',feats:['全栈代码生成','自动Debug修复','文档秒写完'],cta:'加入 Beta 候补名单 →',emoji:'🤖',scheme:'rose'},
+  open:{name:'VectorDB',tagline:'向量搜索，比Pinecone快5x',feats:['零配置部署','支持10亿向量','Apache 2.0 开源'],cta:'GitHub Star ⭐ →',emoji:'🗃️',scheme:'dark'}
+};
+
+function applyTpl(k){
+  const t=TPLS[k];
+  document.getElementById('pname').value=t.name;
+  document.getElementById('tagline').value=t.tagline;
+  document.getElementById('features').value=t.feats.join('\n');
+  document.getElementById('cta').value=t.cta;
+  document.getElementById('emoji').value=t.emoji;
+  // scheme
+  const s=document.querySelector(`[data-s="${t.scheme}"]`);
+  if(s) setScheme(s);
+  generate();
+}
+
+const EXS={
+  notion:{name:'Notion AI',tagline:'思考更快，写作更好',feats:['AI自动总结会议','知识库一键检索','团队实时协作'],cta:'立即开始，永久免费 →',emoji:'📝',scheme:'dark'},
+  stripe:{name:'FlashPay',tagline:'三行代码，收款全球',feats:['接受 200+ 支付方式','自动对账报表','PCI DSS 认证'],cta:'开发文档 →',emoji:'💳',scheme:'green'},
+  figma:{name:'DesignSync',tagline:'设计即代码，代码即设计',feats:['组件库双向同步','版本对比一目了然','实时多人协作'],cta:'开始设计 →',emoji:'🎨',scheme:'purple'},
+  monitor:{name:'PulseGuard',tagline:'故障前1分钟告警你',feats:['全球100+节点探测','AI异常根因分析','0配置接入'],cta:'监控你的第一个服务 →',emoji:'📡',scheme:'sunset'}
+};
+
+function loadEx(k){
+  const e=EXS[k];
+  document.getElementById('pname').value=e.name;
+  document.getElementById('tagline').value=e.tagline;
+  document.getElementById('features').value=e.feats.join('\n');
+  document.getElementById('cta').value=e.cta;
+  document.getElementById('emoji').value=e.emoji;
+  const s=document.querySelector(`[data-s="${e.scheme}"]`);
+  if(s) setScheme(s);
+  generate();
+}
+
+function copyShareLink(){
+  const params=new URLSearchParams({
+    n:cfg.name,t:cfg.tagline,f:cfg.feats.join('|'),c:cfg.cta,e:cfg.emoji,s:cfg.scheme
+  });
+  const url=location.href.split('?')[0]+'?'+params;
+  navigator.clipboard.writeText(url).then(()=>alert('链接已复制！可分享给他人预览'));
+}
+
+// URL params restore
+(function(){
+  const p=new URLSearchParams(location.search);
+  if(p.get('n')){
+    document.getElementById('pname').value=p.get('n');
+    document.getElementById('tagline').value=p.get('t')||'';
+    document.getElementById('features').value=(p.get('f')||'').replace(/\|/g,'\n');
+    document.getElementById('cta').value=p.get('c')||'';
+    document.getElementById('emoji').value=p.get('e')||'🚀';
+    const ss=p.get('s');
+    if(ss){const sb=document.querySelector(`[data-s="${ss}"]`);if(sb)setScheme(sb);}
+    generate();
+  } else {
+    readInputs(); render();
+  }
+})();
+</script>
+</body>
+</html>
